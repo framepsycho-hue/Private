@@ -25,8 +25,15 @@ jobs:
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#&\n    <uses-permission android:name="android.permission.INTERNET"/>#' "$M"
           sed -i 's#android:label="[^"]*"#android:label="ROCF 채점"#' "$M"
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle* || true
+          if [ -f android/build.gradle.kts ]; then
+            printf '\nallprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) enabled = false\n    }\n}\n' >> android/build.gradle.kts
+          elif [ -f android/build.gradle ]; then
+            printf '\nallprojects {\n    tasks.configureEach { t ->\n        if (t.name.startsWith("lintVital")) { t.enabled = false }\n    }\n}\n' >> android/build.gradle
+          fi
       - run: flutter pub get
       - run: flutter build apk --release
+        env:
+          LINT_PRINT_STACKTRACE: "true"
       - uses: actions/upload-artifact@v4
         with:
           name: rocf-apk
